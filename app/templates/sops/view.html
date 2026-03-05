@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}{{ sop.title }} — SOP Creator{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl">
+    <!-- Header -->
+    <div class="flex items-start justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">{{ sop.title }}</h1>
+            <div class="flex items-center gap-3 mt-2 text-sm text-gray-500">
+                <span>{{ sop.department.name }}</span>
+                <span>·</span>
+                <span>by {{ sop.author.name }}</span>
+                <span>·</span>
+                {% if sop.status == 'published' %}
+                <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-green-100 text-green-700">Published</span>
+                {% elif sop.status == 'pending' %}
+                <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-yellow-100 text-yellow-700">Pending Approval</span>
+                {% elif sop.status == 'draft' %}
+                <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-600">Draft</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            {% if user.role != 'viewer' %}
+            <a href="/sops/{{ sop.id }}/edit" class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">Edit</a>
+            {% endif %}
+            {% if sop.status == 'draft' and user.role != 'viewer' %}
+            <form method="post" action="/sops/{{ sop.id }}/submit" class="inline">
+                <button type="submit" class="px-3 py-1.5 text-sm bg-yellow-500 text-white rounded-lg hover:bg-yellow-600">Submit for Approval</button>
+            </form>
+            {% endif %}
+            <a href="/sops/{{ sop.id }}/export/pdf" class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">PDF</a>
+            <a href="/sops/{{ sop.id }}/export/md" class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">Markdown</a>
+        </div>
+    </div>
+
+    <!-- Version selector -->
+    {% if sop.versions|length > 1 %}
+    <div class="mb-4 flex items-center gap-2 text-sm">
+        <span class="text-gray-500">Version:</span>
+        <select onchange="window.location='/sops/{{ sop.id }}?version='+this.value"
+                class="border border-gray-300 rounded px-2 py-1 text-sm">
+            {% for v in sop.versions %}
+            <option value="{{ v.version_number }}" {% if version and v.version_number == version.version_number %}selected{% endif %}>
+                v{{ v.version_number }} — {{ v.change_summary or 'No summary' }} ({{ v.created_at.strftime('%b %d') }})
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+
+    {% if version and version.content %}
+    {% set c = version.content %}
+
+    <!-- Content -->
+    <div class="bg-white rounded-xl border border-gray-200 p-6 space-y-6">
+        {% if c.purpose %}
+        <div>
+            <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-1">Purpose</h2>
+            <p class="text-gray-700">{{ c.purpose }}</p>
+        </div>
+        {% endif %}
+
+        {% if c.audience %}
+        <div>
+            <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-1">Audience</h2>
+            <p class="text-gray-700">{{ c.audience }}</p>
+        </div>
+        {% endif %}
+
+        {% if c.tools %}
+        <div>
+            <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-2">Tools Needed</h2>
+            <ul class="list-disc list-inside text-gray-700 space-y-1">
+                {% for t in c.tools %}<li>{{ t }}</li>{% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if c.prerequisites %}
+        <div>
+            <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-2">Prerequisites</h2>
+            <ul class="space-y-1">
+                {% for p in c.prerequisites %}
+                <li class="flex items-start gap-2 text-gray-700">
+                    <span class="mt-0.5 text-gray-300">☐</span> {{ p }}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if c.steps %}
+        <div>
+            <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">Steps</h2>
+            {% for step in c.steps %}
+            <div class="mb-4 pl-4 border-l-2 border-blue-200">
+                <h3 class="font-semibold text-gray-800">Step {{ loop.index }}: {{ step.title }}</h3>
+                <ol class="list-decimal list-inside text-gray-700 mt-1 space-y-0.5">
+                    {% for action in step.actions %}
+                    <li>{{ action }}</li>
+                    {% endfor %}
+                </ol>
+                {% if step.expected_result %}
+                <p class="mt-2 text-sm text-green-700 bg-green-50 px-3 py-1.5 rounded">
+                    <strong>What you should see:</strong> {{ step.expected_result }}
+                </p>
+                {% endif %}
+                {% if step.warning %}
+                <p class="mt-2 text-sm text-amber-700 bg-amber-50 px-3 py-1.5 rounded">
+                    <strong>Warning:</strong> {{ step.warning }}
+                </p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if c.quality_checks %}
+        <div>
+            <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-2">Quality Checks</h2>
+            <ul class="space-y-1">
+                {% for check in c.quality_checks %}
+                <li class="flex items-start gap-2 text-gray-700">
+                    <span class="mt-0.5 text-gray-300">☐</span> {{ check }}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if c.common_problems %}
+        <div>
+            <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-2">Common Problems</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-left text-gray-500 border-b">
+                            <th class="pb-2 pr-4">Problem</th>
+                            <th class="pb-2 pr-4">Why It Happens</th>
+                            <th class="pb-2">How to Fix</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-gray-700">
+                        {% for p in c.common_problems %}
+                        <tr class="border-b border-gray-50">
+                            <td class="py-2 pr-4">{{ p.problem }}</td>
+                            <td class="py-2 pr-4">{{ p.cause }}</td>
+                            <td class="py-2">{{ p.fix }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Comments section -->
+    <div class="mt-8">
+        <h2 class="text-lg font-semibold text-gray-800 mb-4">Comments & Suggestions</h2>
+
+        {% if sop.comments %}
+        <div class="space-y-3 mb-6">
+            {% for comment in sop.comments %}
+            <div class="bg-white border border-gray-200 rounded-lg p-4">
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="font-medium text-sm text-gray-800">{{ comment.user.name }}</span>
+                    {% if comment.comment_type == 'suggestion' %}
+                    <span class="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">Suggestion</span>
+                    {% endif %}
+                    <span class="text-xs text-gray-400">{{ comment.created_at.strftime('%b %d, %Y') }}</span>
+                </div>
+                <p class="text-sm text-gray-700">{{ comment.body }}</p>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post" action="/sops/{{ sop.id }}/comments" class="bg-white border border-gray-200 rounded-lg p-4">
+            <textarea name="body" rows="3" required placeholder="Add a comment or suggestion..."
+                      class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 mb-3"></textarea>
+            <div class="flex items-center gap-3">
+                <select name="comment_type" class="border border-gray-300 rounded px-2 py-1.5 text-sm">
+                    <option value="comment">Comment</option>
+                    <option value="suggestion">Suggestion for Improvement</option>
+                </select>
+                <button type="submit" class="bg-blue-600 text-white px-4 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700">Post</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

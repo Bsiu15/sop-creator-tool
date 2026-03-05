@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}New SOP — SOP Creator{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl">
+    <h1 class="text-2xl font-bold text-gray-800 mb-6">Create New SOP</h1>
+
+    <!-- AI Draft Section -->
+    <div class="bg-white rounded-xl border border-gray-200 p-6 mb-6">
+        <h2 class="text-lg font-semibold text-gray-700 mb-3">Draft with AI</h2>
+        <p class="text-sm text-gray-500 mb-4">Describe the process and Claude will generate a structured SOP for you.</p>
+
+        <div class="space-y-3">
+            <input type="text" id="ai-title" placeholder="SOP Title (optional)"
+                   class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <textarea id="ai-description" rows="4" placeholder="Describe the process in detail... e.g., 'How to process a customer return. The customer emails us, we check if the item is within 30 days...'"
+                      class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+            <button type="button" id="ai-draft-btn"
+                    hx-post="/sops/ai-draft"
+                    hx-target="#content-form-area"
+                    hx-include="#ai-title, #ai-description"
+                    hx-indicator="#ai-spinner"
+                    class="bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-purple-700">
+                Generate SOP Draft
+            </button>
+            <span id="ai-spinner" class="htmx-indicator text-sm text-gray-500 ml-2">Generating...</span>
+        </div>
+    </div>
+
+    <!-- Manual / Edited Form -->
+    <form method="post" action="/sops/new">
+        <div class="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+            <h2 class="text-lg font-semibold text-gray-700">SOP Details</h2>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Title</label>
+                <input type="text" name="title" required
+                       class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Department</label>
+                <select name="department_id" required
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    {% for dept in departments %}
+                    <option value="{{ dept.id }}">{{ dept.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div id="content-form-area">
+                {% include "sops/_content_form.html" %}
+            </div>
+
+            <input type="hidden" name="content_json" id="content-json" value="{}">
+
+            <div class="flex gap-3 pt-2">
+                <button type="submit" onclick="buildContentJson()"
+                        class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700">
+                    Create SOP
+                </button>
+                <a href="/" class="px-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 border border-gray-300">Cancel</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+function buildContentJson() {
+    const content = {
+        purpose: document.getElementById('f-purpose')?.value || '',
+        audience: document.getElementById('f-audience')?.value || '',
+        tools: (document.getElementById('f-tools')?.value || '').split('\n').filter(Boolean),
+        prerequisites: (document.getElementById('f-prerequisites')?.value || '').split('\n').filter(Boolean),
+        steps: [],
+        quality_checks: (document.getElementById('f-quality-checks')?.value || '').split('\n').filter(Boolean),
+        common_problems: []
+    };
+
+    document.querySelectorAll('.sop-step').forEach(el => {
+        content.steps.push({
+            title: el.querySelector('.step-title')?.value || '',
+            actions: (el.querySelector('.step-actions')?.value || '').split('\n').filter(Boolean),
+            expected_result: el.querySelector('.step-result')?.value || '',
+            warning: el.querySelector('.step-warning')?.value || null,
+        });
+    });
+
+    document.getElementById('content-json').value = JSON.stringify(content);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Approval Queue — SOP Creator{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl">
+    <h1 class="text-2xl font-bold text-gray-800 mb-6">Approval Queue</h1>
+
+    {% if pending %}
+    <div class="space-y-4">
+        {% for approval in pending %}
+        <div class="bg-white rounded-xl border border-gray-200 p-6">
+            <div class="flex items-start justify-between">
+                <div>
+                    <a href="/sops/{{ approval.sop_version.sop.id }}" class="text-lg font-semibold text-blue-600 hover:underline">
+                        {{ approval.sop_version.sop.title }}
+                    </a>
+                    <p class="text-sm text-gray-500 mt-1">
+                        v{{ approval.sop_version.version_number }} by {{ approval.sop_version.creator.name }}
+                        · {{ approval.sop_version.sop.department.name }}
+                    </p>
+                    {% if approval.sop_version.change_summary %}
+                    <p class="text-sm text-gray-600 mt-2">{{ approval.sop_version.change_summary }}</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <form method="post" action="/approvals/{{ approval.id }}" class="mt-4 flex items-end gap-3">
+                <div class="flex-1">
+                    <input type="text" name="comment" placeholder="Review comment (optional)"
+                           class="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <button type="submit" name="decision" value="approved"
+                        class="px-4 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 font-medium">
+                    Approve
+                </button>
+                <button type="submit" name="decision" value="rejected"
+                        class="px-4 py-1.5 bg-red-100 text-red-700 text-sm rounded-lg hover:bg-red-200 font-medium">
+                    Reject
+                </button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-16">
+        <p class="text-gray-500">No SOPs pending approval.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

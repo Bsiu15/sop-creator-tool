@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SOP Creator{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    {% block body %}
+    <!-- Top nav -->
+    <nav class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between">
+        <a href="/" class="text-xl font-bold text-gray-800">SOP Creator</a>
+        <div class="flex items-center gap-4">
+            <form action="/" method="get" class="relative">
+                <input type="text" name="q" value="{{ search_query|default('') }}"
+                       placeholder="Search SOPs..."
+                       class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm w-64 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </form>
+            <div class="flex items-center gap-3">
+                <span class="text-sm text-gray-600">{{ user.name }}</span>
+                <span class="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded">{{ user.role }}</span>
+                <a href="/logout" class="text-sm text-gray-400 hover:text-gray-600">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="flex">
+        <!-- Sidebar -->
+        <aside class="w-56 bg-white border-r border-gray-200 min-h-[calc(100vh-57px)] p-4 flex flex-col justify-between">
+            <div>
+                <a href="/"
+                   class="block px-3 py-2 rounded-lg text-sm font-medium {% if not current_dept %}bg-blue-50 text-blue-700{% else %}text-gray-700 hover:bg-gray-50{% endif %}">
+                    All SOPs
+                </a>
+                <div class="mt-4">
+                    <p class="px-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Departments</p>
+                    {% for dept in departments|default([]) %}
+                    <a href="/?department={{ dept.slug }}"
+                       class="block px-3 py-2 rounded-lg text-sm {% if current_dept == dept.slug %}bg-blue-50 text-blue-700 font-medium{% else %}text-gray-600 hover:bg-gray-50{% endif %}">
+                        {{ dept.name }}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="space-y-1">
+                {% if user.role != 'viewer' %}
+                <a href="/sops/new" class="block px-3 py-2 rounded-lg text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 text-center">
+                    + New SOP
+                </a>
+                {% endif %}
+                {% if user.role != 'viewer' %}
+                <a href="/approvals" class="block px-3 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50">
+                    Approvals
+                </a>
+                {% endif %}
+                {% if user.role == 'admin' %}
+                <a href="/admin/team" class="block px-3 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50">
+                    Team Settings
+                </a>
+                {% endif %}
+            </div>
+        </aside>
+
+        <!-- Main content -->
+        <main class="flex-1 p-6">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    {% endblock %}
+</body>
+</html>

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Edit: {{ sop.title }} — SOP Creator{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl">
+    <h1 class="text-2xl font-bold text-gray-800 mb-6">Edit SOP</h1>
+
+    <form method="post" action="/sops/{{ sop.id }}/edit">
+        <div class="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Title</label>
+                <input type="text" name="title" required value="{{ sop.title }}"
+                       class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Department</label>
+                <select name="department_id" required
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    {% for dept in departments %}
+                    <option value="{{ dept.id }}" {% if dept.id == sop.department_id %}selected{% endif %}>{{ dept.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div id="content-form-area">
+                {% include "sops/_content_form.html" %}
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Change Summary</label>
+                <input type="text" name="change_summary" placeholder="What changed in this version?"
+                       class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <input type="hidden" name="content_json" id="content-json" value="{}">
+
+            <div class="flex gap-3 pt-2">
+                <button type="submit" onclick="buildContentJson()"
+                        class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700">
+                    Save New Version
+                </button>
+                <a href="/sops/{{ sop.id }}" class="px-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 border border-gray-300">Cancel</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+function buildContentJson() {
+    const content = {
+        purpose: document.getElementById('f-purpose')?.value || '',
+        audience: document.getElementById('f-audience')?.value || '',
+        tools: (document.getElementById('f-tools')?.value || '').split('\n').filter(Boolean),
+        prerequisites: (document.getElementById('f-prerequisites')?.value || '').split('\n').filter(Boolean),
+        steps: [],
+        quality_checks: (document.getElementById('f-quality-checks')?.value || '').split('\n').filter(Boolean),
+        common_problems: []
+    };
+
+    document.querySelectorAll('.sop-step').forEach(el => {
+        content.steps.push({
+            title: el.querySelector('.step-title')?.value || '',
+            actions: (el.querySelector('.step-actions')?.value || '').split('\n').filter(Boolean),
+            expected_result: el.querySelector('.step-result')?.value || '',
+            warning: el.querySelector('.step-warning')?.value || null,
+        });
+    });
+
+    document.getElementById('content-json').value = JSON.stringify(content);
+}
+</script>
+{% endblock %}
